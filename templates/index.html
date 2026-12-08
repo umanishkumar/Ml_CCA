@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wine Quality Score Prediction</title>
+<style>
+  body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f6f3f1;color:#222}
+  header{background:#6d1f33;color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:24px} header p{margin:4px 0 0;opacity:.85}
+  main{max-width:1000px;margin:auto;padding:16px}
+  section{background:#fff;border-radius:8px;padding:18px;margin-bottom:16px;box-shadow:0 1px 3px #0002}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  label{font-size:13px;display:block;margin-bottom:3px;text-transform:capitalize}
+  input,select{width:100%;box-sizing:border-box;padding:8px;border:1px solid #bbb;border-radius:5px}
+  button,.chip{background:#6d1f33;color:#fff;border:0;border-radius:5px;padding:10px 22px;cursor:pointer;text-decoration:none}
+  .chip{display:inline-block;padding:6px 10px;margin:0 6px 6px 0;font-size:13px;background:#8a5b66}
+  .score{font-size:48px;font-weight:700;color:#6d1f33}
+  table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}
+  tr.best{background:#fbeecb;font-weight:600}
+  .warn{color:#8a5a00} .error{color:#a00}
+  img{max-width:100%}
+</style>
+</head>
+<body>
+<header>
+  <h1>Wine Quality Score Prediction</h1>
+  <p>Machine Learning Case Study &middot; Manish Kumar U &amp; Vishnu M</p>
+</header>
+<main>
+<section>
+  <h2>1. Enter the chemical properties</h2>
+  <p>Load a real test wine:
+  {% for s in samples %}<a class="chip" href="/?sample={{ loop.index0 }}">{{ 'Red' if s['wine_type']==0 else 'White' }}, actual {{ s['actual']|int }}</a>{% endfor %}
+  </p>
+  <form method="post" action="/">
+    <div class="grid">
+    {% for f in features %}
+      <div>
+      {% if f == 'wine_type' %}
+        <label for="wine_type">Wine type</label>
+        <select name="wine_type" id="wine_type">
+          <option value="0" {% if values[f]|string in ['0','0.0'] %}selected{% endif %}>Red</option>
+          <option value="1" {% if values[f]|string in ['1','1.0'] %}selected{% endif %}>White</option>
+        </select>
+      {% else %}
+        <label for="{{ f }}">{{ f }} {% if units[f] %}({{ units[f] }}){% endif %}</label>
+        <input type="number" step="any" min="0" required name="{{ f }}" id="{{ f }}" value="{{ values[f] }}">
+      {% endif %}
+      </div>
+    {% endfor %}
+    </div>
+    <p><button type="submit">Predict quality</button></p>
+  </form>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% for w in warnings %}<p class="warn">Warning: {{ w }}</p>{% endfor %}
+</section>
+
+{% if predictions %}
+<section>
+  <h2>2. Predicted quality (scale 0 to 10)</h2>
+  <div class="score">{{ '%.2f'|format(predictions[best]) }}</div>
+  <p>from the selected model, <b>{{ best }}</b>{% if actual %}. Actual expert score for this wine: <b>{{ actual }}</b>{% endif %}</p>
+  <table>
+    <tr><th>Model</th><th>Prediction</th><th>Test RMSE</th><th>Test MAE</th><th>Test R²</th></tr>
+    {% for name, p in predictions.items() %}
+    <tr class="{{ 'best' if name == best }}">
+      <td>{{ name }}</td><td>{{ '%.2f'|format(p) }}</td>
+      <td>{{ '%.3f'|format(metrics[name]['RMSE']) }}</td>
+      <td>{{ '%.3f'|format(metrics[name]['MAE']) }}</td>
+      <td>{{ '%.3f'|format(metrics[name]['R2']) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+
+<section>
+  <h2>3. Analysis charts</h2>
+  {% for file, title in figures %}
+  <details><summary>{{ title }}</summary><img src="/figures/{{ file }}" alt="{{ title }}"></details>
+  {% else %}<p>Run <code>python run_all.py</code> to create the charts.</p>
+  {% endfor %}
+</section>
+</main>
+</body>
+</html>
